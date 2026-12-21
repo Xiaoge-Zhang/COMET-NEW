@@ -98,8 +98,8 @@ calculate_sub_cas <- function(data, wl_model = "CAS23", post_tx_model = "CAS23",
       lu_score = wl_weight * (25^(1 - .data$expected.wl/wl_cap) - 1)/24 +
         post_tx_weight * .data$expected.ptx/post_tx_cap +
         bio_weight1 * abo_upscale(.data$pabo, power = 25, upscale = T, pre_upscale = T) +
-        bio_weight2 * (100^.data$pcpra - 1)/99 +
-        bio_weight3 * (100^.data$phgt - 1)/99 +
+        bio_weight3 * (100^.data$pcpra - 1)/99 +
+        bio_weight2 * (100^.data$phgt - 1)/99 +
         peds_weight * as.numeric(.data$age < 18) +
         pld_weight * .data$pld,
       ov_rank = rank(-.data$lu_score)
@@ -209,7 +209,9 @@ calculate_sub_cas_pre_abo <- function(data, wl_model = "CAS23", post_tx_model = 
     mutate(
       lu_score = wl_weight * (25^(1 - .data$expected.wl/wl_cap) - 1)/24 +
         post_tx_weight * .data$expected.ptx/post_tx_cap +
-        bio_weight1 * (100^.data$pabo - 1)/99 + bio_weight2 * (100^.data$pcpra - 1)/99 + bio_weight3 * (100^.data$phgt - 1)/99 +
+        bio_weight1 * (100^.data$pabo - 1)/99 +
+        bio_weight3 * (100^.data$pcpra - 1)/99 +
+        bio_weight2 * (100^.data$phgt - 1)/99 +
         peds_weight * as.numeric(.data$age < 18) +
         pld_weight * .data$pld,
       ov_rank = rank(-.data$lu_score)
