@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COMET | CAS policy search</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17314b;--blue:#305887;--muted:#52697d;--teal:#007265;--line:#d6e2e9;--light:#f2f7fa;--orange:#9b491d}
+body{margin:0;background:#f2f6f8;color:var(--ink);font:15px/1.48 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1280px;margin:auto;padding:24px}
+header,.row,.tools,.spread,nav,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.spread{justify-content:space-between}
+header{margin:0 0 16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:-.6px}h2{font-size:20px;letter-spacing:-.35px}h3{font-size:16px}
+small,.note,.sub{font-size:13px;color:var(--muted)}
+.over{font-weight:700;color:var(--teal);text-transform:uppercase;font-size:11px;letter-spacing:1.6px}
+button,select,input{font:inherit;font-size:14px;border:1px solid #b9cbd7;background:white;color:var(--ink);border-radius:6px;padding:7px 12px}
+button,select{cursor:pointer}button{font-weight:600}button:hover:not(:disabled){background:#e6f4f1}
+button:disabled{opacity:.4;cursor:default}button.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+button.primary:hover:not(:disabled){background:#07594f}
+.metrics{display:grid;grid-template-columns:1fr 1.15fr 1.1fr 1fr;background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.metrics>div{padding:16px 19px;border-right:1px solid var(--line)}
+.metrics>div:first-child{background:var(--ink);color:white}.metrics>div:first-child small{color:#d2e5ef}
+.value{font-size:29px;letter-spacing:-1px;font-weight:650;display:block;margin:3px 0 0}
+.metrics b{font-size:13px;font-weight:600}
+nav{gap:18px;margin:16px 0 0}
+nav button{border:0;background:transparent;padding:10px 3px;border-bottom:3px solid transparent;color:var(--muted);border-radius:0}
+nav button.active{color:var(--teal);border-color:var(--teal)}
+.card{background:white;border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:14px}
+.head{margin-bottom:12px}.head p{margin-top:4px;color:var(--muted);font-size:14px}
+.table{overflow:auto;max-height:410px}.table.long{max-height:465px}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:14px;text-align:right}
+th,td{border-bottom:1px solid #e2eaf0;padding:10px 12px}
+th{font-size:12px;font-weight:600;color:var(--muted);background:var(--light);position:sticky;top:0;z-index:1}
+th:first-child,td:first-child,.left{text-align:left}
+th:first-child,td:first-child{position:sticky;left:0;background:#f5f9fb;font-weight:600}
+th:first-child{z-index:3}.selected td{background:#e6f5f1;color:#075d55}
+tr:hover td{background:#f0f8fb}
+.tag{border-radius:4px;padding:3px 8px;font-size:12px;background:#e6eef6;color:var(--blue);font-weight:600}
+.yes{color:var(--teal);background:#d4eee8}.pending{color:var(--orange);background:#fff0da}
+.explain{border-left:3px solid #4d89aa;padding:8px 14px;background:#f2f8fc;font-size:14px;margin:14px 0 0}
+.weights{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-top:10px}
+.weights b{display:block;font-size:19px}.track{height:5px;background:#e7eef3;border-radius:3px;margin-top:5px;overflow:hidden}
+.track div{background:var(--teal);height:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.breakdown{display:flex;height:12px;border-radius:4px;overflow:hidden;margin:18px 0}
+.breakdown i{display:block}
+.cost{display:flex;align-items:center;gap:9px;margin-top:5px;font-size:14px}
+.cost b{margin-left:auto}.dot{display:inline-block;width:10px;height:10px;border-radius:3px}
+.stageSummary{padding:10px 0 14px;color:var(--muted);font-size:14px}
+.tools{margin:12px 0}.tools select{max-width:100%}.tools input{width:140px}
+.bottom{margin:12px 0 0}.quiet{font-weight:400;color:var(--muted)}
+.quick{font-size:12px;padding:5px 9px}.quick.active{border-color:var(--teal);color:var(--teal);background:#edf8f5}
+.note{margin-top:10px}.inline{display:inline-block;margin-right:10px}
+.count{font-size:13px;background:var(--light);padding:6px 10px;border-radius:6px}
+.trajectoryModes{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--light);border-radius:8px}
+.trajectoryModes button{background:none;border:0;font-size:13px;color:var(--muted)}
+.trajectoryModes button[aria-pressed=true]{background:var(--ink);color:white}
+#trajectoryHint{max-width:86ch;font-size:14px;color:var(--muted)}
+#trajectory .tools{border-block:1px solid var(--line);padding:12px 0;margin:14px 0 10px}
+#trajectory .tools select{font-weight:600;color:var(--teal);max-width:48vw}
+#trajectoryMeta{flex:1;min-width:206px;font-size:13px}
+#trajectoryChart{--cols:112px minmax(0,1fr) 108px 104px;touch-action:pan-y}
+.trajectoryRow{display:grid;grid-template-columns:var(--cols);align-items:center;gap:10px;min-height:65px;border-top:1px solid #e6eef3}
+.trajectoryRow b{font-size:14px;display:block}.trajectoryRow small{font-size:12px;display:block}
+.trajectoryRow .focusValue,.trajectoryRow .finalValue{text-align:right}
+.trajectoryRow .focusValue b{font-size:16px;color:var(--teal)}
+.trajectoryRow .finalValue{border-left:1px solid #e1eaef;padding:6px 0}
+.trajectoryAxis{color:var(--muted);font-size:12px;font-weight:600;min-height:31px;border:none}
+.trajectoryRow svg{width:100%;display:block;cursor:crosshair;overflow:visible}
+.trajectoryRow svg text{fill:var(--muted);font-size:12px}
+.trajectoryLegend{display:flex;align-items:center;gap:5px 16px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.trajectoryLegend span{display:flex;gap:6px;align-items:center}
+.trajectoryLegend i{width:16px;border-radius:2px;height:3px;background:var(--teal)}
+.trajectoryLegend i.start{background:#446b99}.trajectoryLegend i.range{background:#d5ece8;height:11px}
+.trajectoryLegend i.cursor{height:10px;width:10px;border-radius:50%;background:#b15a14}
+.trajectoryLegend span:last-child{margin-left:auto}
+@media(max-width:750px){
+  #trajectoryChart{--cols:76px minmax(0,1fr) 74px 65px}
+  .trajectoryRow{gap:4px}.trajectoryRow b,.trajectoryRow .focusValue b{font-size:13px}
+  .trajectoryRow small,.trajectoryAxis,.trajectoryRow svg text{font-size:11px}
+  #trajectory .tools{gap:6px}#trajectoryMeta{order:1;flex-basis:100%}
+}
+@media(max-width:500px){
+  #trajectoryChart{--cols:64px minmax(0,1fr) 60px 52px}
+  .trajectoryModes{gap:2px}.trajectoryModes button{font-size:12px;padding:6px}
+  .trajectoryRow b{font-size:12px}.trajectoryLegend span:last-child{margin:0}
+}
+footer{margin-top:12px;color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:900px){main{padding:14px}.metrics{grid-template-columns:1fr 1fr}.weights{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1fr;gap:0}.card{padding:14px}.value{font-size:24px}}
+@media(max-width:540px){main{padding:8px}.metrics>div{padding:12px}.weights{grid-template-columns:repeat(2,1fr)}nav{gap:8px}.actions button,nav button{font-size:12px}.value{font-size:22px}h1{font-size:22px}}
+@media print{body{background:white}nav,.actions,.tools,button{display:none!important}main{padding:0}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<noscript>Enable JavaScript to explore the draw log, or open the exported policy log CSV.</noscript>
+<header>
+  <div><div class="over">COMET &nbsp; / &nbsp; Surrogate optimization</div><h1>CAS policy search</h1>
+  <div class="sub" id="setup"></div></div>
+  <div class="actions"><button id="savePolicy">Policy log CSV</button><button id="saveSeeds">Replications CSV</button></div>
+</header>
+<div class="metrics" id="metrics"></div>
+<nav aria-label="Report sections">
+  <button data-tab="outcome" class="active">Result</button>
+  <button data-tab="trajectory">Weight trajectories</button>
+  <button data-tab="log">Draw log</button>
+  <button data-tab="counts">Replication history</button>
+</nav>
+<section id="outcome">
+  <div class="card">
+    <div class="spread head"><div><h2>Independent validation</h2><p id="criterion"></p></div>
+    <button class="primary" id="walk">Review draws &rarr;</button></div>
+    <div class="table" id="validated"></div>
+    <div class="note">The upper bound is the one-sided 95% bound on travel distance minus the cap, in nautical miles. A value at or below zero passes.</div>
+    <div class="explain" id="comparison"></div>
+  </div>
+  <div class="card"><div class="spread"><h3 id="chosen"></h3><button id="exploreWeights" class="quick">View weight trajectories &rarr;</button></div><div class="weights" id="weights"></div></div>
+  <div class="two">
+    <div class="card"><h3>Where the replications went</h3><div id="cost"></div></div>
+    <div class="card"><h3>Search path</h3><div id="journey"></div></div>
+  </div>
+</section>
+<section class="card" id="trajectory" hidden>
+  <div class="spread head">
+    <h2>Weight trajectories</h2>
+    <div class="trajectoryModes" role="group" aria-label="Weight trajectory view">
+      <button data-mode="batch" aria-pressed="true">Batch averages</button>
+      <button data-mode="draw" aria-pressed="false">Every draw</button>
+      <button data-mode="best" aria-pressed="false">Best so far</button>
+    </div>
+  </div>
+  <p id="trajectoryHint"></p>
+  <div class="tools">
+    <button id="weightPrev" aria-label="Previous point">&larr;</button>
+    <select id="weightPoint" aria-label="Choose a batch or draw"></select>
+    <button id="weightNext" aria-label="Next point">&rarr;</button>
+    <div id="trajectoryMeta" aria-live="polite"></div>
+    <button class="quick" id="locateWinner"></button>
+    <button class="quick" id="weightLog">Open draw log</button>
+  </div>
+  <div class="trajectoryLegend">
+    <span><i class="start"></i>Initial</span><span><i></i>Surrogate</span>
+    <span id="weightBand"><i class="range"></i>Min to max</span>
+    <span><i class="cursor"></i>In focus</span><span id="weightScale"></span>
+  </div>
+  <div id="trajectoryChart" role="group" aria-label="Weight history for all eight CAS weights"></div>
+  <p class="note" id="trajectoryFoot"></p>
+</section>
+<section class="card" id="log" hidden>
+  <div class="spread head"><h2>Draw log</h2><span class="count" id="stepCount"></span></div>
+  <div class="row" id="jump"></div>
+  <div class="tools">
+    <button id="prev" aria-label="Previous stage">&larr;</button>
+    <select id="stage" aria-label="Search stage"></select>
+    <button id="next" aria-label="Next stage">&rarr;</button>
+    <input type="search" id="find" placeholder="Policy ID" aria-label="Filter by policy ID">
+    <button id="all">All stages</button>
+  </div>
+  <div id="context" class="explain"></div>
+  <div id="stageSummary" class="stageSummary" aria-live="polite"></div>
+  <div class="table long" id="rows"></div>
+  <div class="note">Mortality is waitlist deaths per 100 patient-years. Travel is the mean of run-level median distances in nautical miles. Estimates use all samples so far for a policy, then reset for validation. The upper bound compares travel against the current cap. It must be zero or lower to pass.</div>
+  <div class="note">Forecasts in a surrogate batch are made before sampling. P(cap) is the model probability of meeting the limit. Status uses the observed distance comparison. The full CSV includes all weights, standard errors and acquisition scores.</div>
+</section>
+<section class="card" id="counts" hidden>
+  <div class="spread head"><div><h2>Replications by policy</h2><p>Counts include every draw, even when a policy returns for further testing.</p></div>
+  <input type="search" id="lookup" placeholder="Policy ID" aria-label="Find a policy in the ledger"></div>
+  <div id="ledger" class="table"></div>
+  <div class="spread bottom"><small id="reconcile"></small><button id="showRaw">View individual seeds</button></div>
+  <div id="rawWrap" hidden>
+    <div class="tools"><button id="backRaw">Previous 50</button><button id="nextRaw">Next 50</button><small id="page"></small></div>
+    <div class="table" id="raw"></div>
+  </div>
+</section>
+<footer id="footer"></footer>
+</main>
+<script id="payload" type="application/json">
+<!-- SEARCH_DATA -->
+</script>
+<script>
+const run=JSON.parse(document.getElementById('payload').textContent);
+const $=id=>document.getElementById(id), num=n=>n.toLocaleString('en-US'),
+  fmt=(n,d=2)=>n==null?'–':n.toFixed(d), pct=(n,d=1)=>n==null?'–':fmt(100*n,d)+'%',
+  signed=n=>n==null?'–':(n>0?'+':'')+fmt(n,3),
+  esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const s=run.settings, win=run.selected[0], base=run.validation[0], ref=run.reference?.[0],
+  stages=run.stages, log=run.log, seedRows=run.draws;
+const weightKeys=['wl_weight','post_tx_weight','abo_weight','height_weight','efficiency_weight','cpra_weight','peds_weight','pld_weight'];
+const labels=['WLAUC','PTAUC','ABO','Height','Efficiency','cPRA','Pediatric','Prior donor'];
+const status=x=>'<span class="tag '+(x==='Within cap'?'yes':x==='Baseline'?'':'pending')+'">'+esc(x)+'</span>';
+const pid=row=>'#'+esc(row.id);
+function table(id,heads,rows){
+  $(id).innerHTML='<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map(r=>'<tr class="'+(r.active?'selected':'')+'">'+r.cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table>'+(rows.length?'':'<p class="note">No matching draws. Check the policy ID or choose All stages.</p>');
+  $(id).scrollTop=0;
+}
+function save(rows,name) {
+  const keys=Object.keys(rows[0]);
+  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const body=[keys.join(','),...rows.map(r=>keys.map(k=>quote(r[k])).join(','))].join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([body],{type:'text/csv;charset=utf-8'}));
+  a.download='COMET_'+s.seed+'_'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$('savePolicy').onclick=()=>save(log,'policy_log');
+$('saveSeeds').onclick=()=>save(seedRows,'replications');
+$('setup').textContent=s.mode+'    /    Seed '+s.seed+'    /    '+s.distance_pct+'% distance allowance';
+$('footer').textContent=(s.mode.includes('replay')?'Independent synthetic draws from saved Amended-CAS distributions. No live COMET simulations. ':'Live simulator observations. ')+
+  'Search estimates guide sampling. Fixed, fresh validation samples determine the recommendation. Individual 95% comparisons are approximate.';
+const metric=(label,val,detail)=>'<div><b>'+label+'</b><span class="value">'+val+'</span><small>'+detail+'</small></div>';
+const reduction=base.mortality>0?pct(1-win.mortality/base.mortality)+' below default':'Default comparison';
+$('metrics').innerHTML=metric('Selected policy',pid(win),win.id===base.id?'Default retained':reduction)+
+  metric('Waitlist deaths',fmt(win.mortality,3),'per 100 patient-years')+
+  metric('Mean of median travel distances',fmt(win.distance)+' NM','Cap '+fmt(win.cap)+' NM')+
+  metric('Total replications',num(run.total),num(run.evaluated)+' policies + default');
+$('criterion').textContent='Choose the lowest mortality that improves on the default and passes the travel check. '+num(s.validation_reps)+' fresh draws each.';
+table('validated',['Policy','Mortality','Travel (NM)','Upper bound (NM)','Status','Fresh draws'],
+  run.validation.map(r=>({active:r.id===win.id,cells:[pid(r)+(r.id===win.id?' · selected':''),fmt(r.mortality,3),fmt(r.distance),signed(r.upper_gap),status(r.status),num(r.n)]})));
+const lower=run.validation.find(r=>r.status==='Uncertain' && r.mortality<win.mortality);
+const comparison=[];
+if(lower) comparison.push('#'+lower.id+' had lower sampled mortality, but its upper bound exceeded zero by '+fmt(lower.upper_gap,3)+' NM.');
+if(ref) {
+  const when=log.find(r=>r.id===ref.id);
+  comparison.push('The historical grid optimum is #'+ref.id+' at '+fmt(ref.mortality,3)+' deaths per 100 patient-years and '+fmt(ref.distance)+' NM (historical cap '+fmt(ref.cap)+' NM). These fitted means were checked only after selection.');
+  comparison.push(when?'The search first evaluated #'+ref.id+' during '+when.title.toLowerCase()+'.':'The search did not evaluate #'+ref.id+'.');
+}
+if(!comparison.length) comparison.push('The default is retained whenever no validated candidate improves mortality and passes the travel check.');
+$('comparison').textContent=comparison.join(' ');
+$('chosen').textContent='Selected weights for #'+win.id;
+$('weights').innerHTML=weightKeys.map((w,i)=>'<div><small>'+labels[i]+'</small><b>'+ +(win[w]*100).toFixed(2)+'%</b><div class="track"><div style="width:'+100*win[w]+'%"></div></div></div>').join('');
+const phases=['Baseline','Initial','Surrogate','Adaptive','Validation'], colors=['#8092a4','#335c8b','#00786c','#c88a35','#66549b'];
+const sums=phases.map(p=>stages.filter(r=>r.phase===p).reduce((a,r)=>a+r.added,0));
+$('cost').innerHTML='<div class="breakdown">'+sums.map((v,i)=>'<i style="width:'+pct(v/run.total,5)+';background:'+colors[i]+'"></i>').join('')+'</div>'+
+  sums.map((v,i)=>'<div class="cost"><i class="dot" style="background:'+colors[i]+'"></i>'+['Initial default','Initial policies','Surrogate batches','Adaptive additions','Independent validation'][i]+'<b>'+num(v)+'</b></div>').join('');
+const first=log.find(r=>r.id===win.id);
+const adapt=stages.filter(r=>r.phase==='Adaptive');
+$('journey').innerHTML='<p class="note">'+s.initial+' space-filling draws, then '+s.batches+' batches of '+s.batch_size+'. Each policy started with '+s.reps+' replications.</p>'+
+ '<p class="note">Policy '+pid(win)+' first appeared in <b>'+esc(first.title)+'</b>. '+(adapt.length?'After '+adapt.length+' adaptive '+(adapt.length===1?'round':'rounds')+', the largest sample was '+num(Math.max(...run.search.map(r=>r.n)))+' of '+num(s.max_reps)+' allowed per policy.':'No extra sampling was requested before validation.')+'</p>'+
+ '<p class="note">The search used '+num(run.search_total)+' replications. Validation used another '+num(run.total-run.search_total)+'.</p>'+
+ '<div class="actions bottom"><button class="quick" id="trace">Trace '+pid(win)+'</button>'+
+ (ref?.evaluated && ref.id!==win.id?'<button class="quick" id="traceRef">Trace '+pid(ref)+'</button>':'')+
+ '<button class="quick" id="toCounts">Check counts</button></div>';
+function tab(id) {
+  document.querySelectorAll('main>section').forEach(a=>a.hidden=a.id!==id);
+  document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.setAttribute('aria-pressed',String(b.dataset.tab===id))});
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('toCounts').onclick=()=>tab('counts');
+const descriptions={
+  Baseline:'Estimate the default mortality and distance. Each comparison uses the current default distance plus the allowed increase.',
+  Initial:'Start from a random policy. Each subsequent draw is as far as possible from the settings already chosen, using only the weights.',
+  Surrogate:'Two Gaussian processes predict mortality and travel. The batch favors expected improvements likely to meet the cap, accounting for earlier picks in this batch.',
+  Shortlist:'Prioritize the lowest predicted mortality among candidates with at least 95% predicted feasibility. One slot can go to a better but uncertain policy for further testing.',
+  Adaptive:'Add draws for unresolved distance or mortality comparisons. Refine the shared default once this round. The sample count includes earlier draws.',
+  Validation:'Use new seeds for the default and up to two challengers. The upper bound on distance minus the limit must be at or below zero. Select the lowest mortality that improves on the default.'
+};
+const stage=$('stage');
+stage.add(new Option('All stages','0'));
+stages.forEach(r=>stage.add(new Option(r.step+'  /  '+r.title,r.step)));
+for(const p of Object.keys(descriptions)){
+  const row=stages.find(r=>r.phase===p);if(!row)continue;
+  const btn=document.createElement('button');btn.className='quick';btn.textContent=p;btn.dataset.phase=p;
+  btn.onclick=()=>showStep(row.step,true);$('jump').appendChild(btn);
+}
+function matchID(row,input){const val=$(input).value.trim().replace(/^#/,'');return !val||String(row.id)===val}
+function showStep(index,clear=false) {
+  if(clear)$('find').value='';
+  const st=stages[index-1];
+  stage.value=index;$('prev').disabled=index<=1;$('next').disabled=index===stages.length;
+  $('stepCount').textContent=st?'Step '+index+' of '+stages.length:stages.length+' steps';
+  document.querySelectorAll('#jump button').forEach(b=>b.classList.toggle('active',b.dataset.phase===st?.phase));
+  const rows=log.filter(r=>(!st||r.step===index)&&matchID(r,'find'));
+  $('context').textContent=st?descriptions[st.phase]:'All search and validation events in chronological order. Use a policy ID to follow a single configuration.';
+  const shown=rows.reduce((n,r)=>n+r.added,0);
+  $('stageSummary').textContent=rows.length+' rows shown  /  '+($('find').value.trim()?num(shown)+' matching replications  /  ':'')+
+    (st?num(st.added)+' new replications this step  /  '+num(st.total)+' cumulative  /  '+fmt(log.find(r=>r.step===index).cap)+' NM cap':num(run.total)+' total replications');
+  const forecast=!!st&&['Surrogate','Shortlist'].includes(st.phase);
+  const compare=!st||['Adaptive','Validation'].includes(st.phase);
+  const heads=['Policy',...(!st?['Step']:[]),'Added','Sample size','Mortality','Travel (NM)',...(compare?['Cap (NM)','Upper bound (NM)']:[]),'Status',
+    ...(forecast?['Pred. mortality','Pred. NM','P(cap)']:[]),...(compare||st.phase==='Shortlist'?['Reason for step']:[]),...labels];
+  table('rows',heads,rows.map(r=>({active:r.id===win.id,cells:[pid(r),...(!st?[esc(r.title)]:[]),
+    '+'+num(r.added),num(r.n),fmt(r.mortality,3),fmt(r.distance),...(compare?[fmt(r.cap),signed(r.upper_gap)]:[]),status(r.status),
+    ...(forecast?[fmt(r.pred_mortality,3),fmt(r.pred_distance),pct(r.p_feasible)]:[]),
+    ...(compare||st.phase==='Shortlist'?[esc(r.reason)]:[]),...weightKeys.map(w=>pct(r[w],2))]})));
+}
+stage.onchange=()=>showStep(+stage.value,true);
+$('prev').onclick=()=>showStep(+stage.value-1,true);
+$('next').onclick=()=>showStep(+stage.value+1,true);
+$('find').oninput=()=>showStep(+stage.value);
+$('all').onclick=()=>showStep(0);
+$('walk').onclick=()=>{showStep(2,true);tab('log')};
+function tracePolicy(id){$('find').value=id;showStep(0);tab('log')}
+$('trace').onclick=()=>tracePolicy(win.id);
+if($('traceRef'))$('traceRef').onclick=()=>tracePolicy(ref.id);
+showStep(2);
+const ledger=new Map();
+log.forEach(r=>{
+  if(!ledger.has(r.id))ledger.set(r.id,{id:r.id,source:r.title,first:0,extra:0,validation:0,sum:0});
+  const cell=ledger.get(r.id);
+  cell[r.phase==='Validation'?'validation':r.phase==='Adaptive'?'extra':'first']+=r.added;
+  cell.sum+=r.added;
+});
+let page=0;
+function rawRows(){
+  const rows=seedRows.filter(r=>matchID(r,'lookup')),from=page*50;
+  $('backRaw').disabled=page===0;$('nextRaw').disabled=from+50>=rows.length;
+  $('page').textContent=rows.length?num(from+1)+'–'+num(Math.min(from+50,rows.length))+' of '+num(rows.length):'No draws';
+  table('raw',['Policy','Step','Stage','Seed','Mortality','Travel (NM)'],rows.slice(from,from+50).map(r=>({cells:[pid(r),r.step,esc(r.phase),r.seed,fmt(r.mortality,4),fmt(r.distance,3)]})));
+}
+function updateLedger(){
+  const rows=[...ledger.values()].filter(r=>matchID(r,'lookup')).sort((a,b)=>b.sum-a.sum);
+  table('ledger',['Policy','First evaluated','First sample','Adaptive','Validation','Total'],rows.map(r=>({active:r.id===win.id,cells:[pid(r),esc(r.source),num(r.first),num(r.extra),num(r.validation),num(r.sum)]})));
+  $('reconcile').textContent=num(rows.reduce((a,r)=>a+r.sum,0))+' of '+num(seedRows.length)+' replications shown';
+  page=0;rawRows();
+}
+$('lookup').oninput=updateLedger;
+$('backRaw').onclick=()=>{page--;rawRows()};
+$('nextRaw').onclick=()=>{page++;rawRows()};
+$('showRaw').onclick=()=>{$('rawWrap').hidden=!$('rawWrap').hidden;$('showRaw').textContent=$('rawWrap').hidden?'View individual seeds':'Hide individual seeds'};
+updateLedger();
+if (window.parent!==window) new ResizeObserver(()=>parent.postMessage({casHeight:document.querySelector('main').offsetHeight},'*')).observe(document.querySelector('main'));
+</script>
+<script>
+<!-- TRAJECTORY_SCRIPT -->
+</script>
+</body></html>

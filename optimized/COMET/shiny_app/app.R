@@ -4,6 +4,7 @@ library(shiny)
 # Saved CAS policy data
 # -------------------------------------------------------------------------
 app_dir <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+source(file.path(app_dir, "surrogate_tab.R"), local = TRUE, encoding = "UTF-8")
 
 find_data_file <- function(candidates) {
   for (nm in candidates) {
@@ -1615,13 +1616,15 @@ ui <- navbarPage(
         )
       )
     )
-  )
+  ),
+  cas_search_tab()
 )
 
 # -------------------------------------------------------------------------
 # Server
 # -------------------------------------------------------------------------
 server <- function(input, output, session) {
+  cas_search_server(input, output, session, app_dir, policy_data_list$amendcas)
   saved_experiments <- reactiveVal(list())
   current_experiment_key <- reactiveVal(NULL)
   run_message_text <- reactiveVal(NULL)

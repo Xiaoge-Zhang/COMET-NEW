@@ -23,7 +23,90 @@ This folder should be treated as a frozen reference baseline for comparison and 
 
 ---
 
+## Surrogate search demo
+
+From the repository root, start the app and click **Surrogate Search**. The
+first run starts automatically. This demo needs R, `shiny` and `jsonlite`.
+
+```r
+shiny::runApp("optimized/COMET/shiny_app")
+```
+
+From the optimized RStudio project, use `shiny::runApp("shiny_app")`.
+You can also open the [saved interactive report](optimized/surrogate_poc/demo/report.html)
+or the [seed 1 comparison](optimized/surrogate_poc/demo/report-seed-1.html)
+locally in a browser. Both reports work offline.
+
+1. **Result** shows the selected weights, waitlist deaths per 100 patient-years,
+   travel in nautical miles, and total replications. The default travel limit
+   is 105% of the default policy's mean run-level median distance.
+2. **Weight trajectories** shows all eight weights on the same percentage scale.
+   **Batch averages** plots the mean and range for each group of new policies.
+   **Every draw** shows the actual proposals in order. **Best so far** tracks
+   the lowest observed mortality among candidates passing the travel check at
+   each stage of discovery. The selected column shows the independent validation
+   decision. Hover over a point to inspect it, click to keep it selected, and use
+   **Open draw log** for details. Repeated simulations add no new weight settings.
+3. **Review draws** starts at the 75 policies chosen to cover the weight grid.
+   Advance one step to see the first eight surrogate proposals and compare
+   predictions with observations. The default search evaluates 12 such batches.
+4. **Adaptive** shows which policies received extra replications and why.
+   **Validation** starts over with fresh seeds for the default and up to two
+   challengers. The one-sided 95% upper bound for each challenger's distance
+   minus the limit must be at most zero. The lowest passing mortality estimate
+   must beat the default. These are individual comparisons.
+5. **Replication history** accounts for every draw. Filter by policy ID to see
+   the initial sample, extra replications, validation counts and individual seeds.
+   Use **Save interactive report** to keep a run before changing settings.
+
+The demo generates independent synthetic samples from the saved mortality and
+distance distributions for 387 Amended-CAS policies and default #388. It
+checks the historical fitted means only after the recommendation is fixed.
+With seed `20261220`, the first surrogate batch finds historical optimum #355.
+Its validation bound is just above zero, so the search selects #354. Use the
+two **Trace** buttons to follow them through the experiment. Change the seed
+to `1` and click **Run search** to see a case where #355 passes validation.
+Both demonstrations use the same 5% allowance.
+
+### Command line and R API
+
+From the repository root, use a fresh output directory for every run.
+
+```sh
+Rscript optimized/COMET/tools/demo_surrogate.R --seed 20261220 --out comet-demo
+```
+
+The script prints progress and saves `run.log`, `stages.csv`, `policy_log.csv`
+and `replications.csv`. With `jsonlite`, it also writes `report.html`. Omit
+`--out` for a new temporary folder. From the optimized RStudio project,
+`source("tools/demo_surrogate.R")` runs the same demo.
+
+For programmatic access, load the updated COMETopt package from the optimized
+RStudio project and use the same search engine.
+
+```r
+pkgload::load_all(".")
+grid <- cas_replay_source("shiny_app")
+fit <- optimize_cas(grid)
+print(fit, detail = TRUE)
+fit$validation
+subset(fit$log, id == "355")
+```
+
+For live simulation, construct `live <- cas_live_source(grid$policies, grid$baseline)`.
+This uses the current CAS23 simulator and its own efficiency scoring rule.
+Each replication runs a full simulation, so set a small design and replication
+counts explicitly for a pilot. For example, `optimize_cas(live, initial = 4,
+batches = 1, batch_size = 2, reps = 2, max_reps = 4, validation_reps = 2)` is
+a wiring check only. Search replications per policy are capped at `max_reps`.
+Validation replications are additional. See `?optimize_cas` for details.
+
+---
+
 ## Working with RStudio projects
+
+For simulation setup, custom policies and repeated runs, see the
+[COMETopt S4 usage guide](optimized/COMET/README_OOP.md).
 
 Both folders are independent R package projects (each contains a `.Rproj` file).
 
